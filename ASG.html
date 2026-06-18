@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Harga Distribusi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --fg-primary: #f1f5f9;
+            --fg-secondary: #94a3b8;
+            --fg-muted: #64748b;
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.25);
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #2d3748;
+            --card-hover: #243044;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--fg-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .bg-pattern {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background: radial-gradient(ellipse at 15% 15%, rgba(16,185,129,0.07) 0%, transparent 50%), radial-gradient(ellipse at 85% 85%, rgba(59,130,246,0.05) 0%, transparent 50%);
+        }
+        .grid-overlay {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image: linear-gradient(rgba(16,185,129,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.03) 1px, transparent 1px);
+            background-size: 50px 50px; opacity: 0.5;
+        }
+        .calc-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: all 0.3s ease;
+        }
+        .input-field {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--fg-primary);
+            padding: 14px 18px;
+            font-size: 17px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+        }
+        .input-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent) 0%, #059669 100%);
+            color: white;
+            font-weight: 700;
+            padding: 16px 28px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            transition: all 0.25s ease;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--accent-glow); }
+        .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-danger:hover { background: var(--danger); color: white; box-shadow: 0 4px 12px rgba(239,68,68,0.3); }
+        .result-box {
+            background: linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(5,150,105,0.08) 100%);
+            border: 2px solid var(--accent);
+            border-radius: 14px;
+            padding: 22px;
+        }
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 18px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge-nett { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+        .badge-promo { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+        .badge-mandatory { background: rgba(245,158,11,0.2); color: #fcd34d; }
+        .badge-direct { background: rgba(236,72,153,0.2); color: #f9a8d4; }
+        .badge-quartal { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+        .badge-gas { background: rgba(251,146,60,0.2); color: #fdba74; }
+        .badge-srp { background: rgba(59,130,246,0.2); color: #93c5fd; }
+        .badge-ewh { background: rgba(34,211,238,0.2); color: #67e8f9; }
+        .product-item {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .product-item:hover { background: var(--card-hover); border-color: var(--fg-muted); transform: translateY(-1px); }
+        .product-item.selected { background: rgba(16,185,129,0.12); border-color: var(--accent); box-shadow: 0 0 16px var(--accent-glow); }
+        .tab-btn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--fg-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover { background: var(--bg-secondary); color: var(--fg-primary); }
+        .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .tab-content { display: block; }
+        .tab-content.hidden { display: none; }
+        .floating-label { position: relative; margin-bottom: 18px; }
+        .floating-label label {
+            position: absolute;
+            top: -9px; left: 14px;
+            background: var(--bg-card);
+            padding: 0 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .tier-input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+        .tier-input {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .tier-input label {
+            display: block;
+            font-size: 11px;
+            color: var(--fg-muted);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .tier-input input {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--fg-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .formula-display {
+            background: rgba(245,158,11,0.08);
+            border: 1px dashed rgba(245,158,11,0.4);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #fcd34d;
+        }
+        .srp-formula-display {
+            background: rgba(59,130,246,0.1);
+            border: 1px dashed rgba(59,130,246,0.4);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #93c5fd;
+        }
+        .ewh-formula-display {
+            background: rgba(34,211,238,0.1);
+            border: 1px dashed rgba(34,211,238,0.4);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #67e8f9;
+        }
+        .calculation-step {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .calculation-step:last-child { border-bottom: none; }
+
+        /* Margin Section - Minimalis */
+        .margin-section {
+            background: rgba(30,58,138,0.15);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .margin-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #818cf8;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .margin-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 13px;
+        }
+
+        .margin-formula {
+            background: rgba(245,158,11,0.1);
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #fbbf24;
+            margin-bottom: 12px;
+        }
+
+        .margin-result-box {
+            background: rgba(16,185,129,0.15);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp 0.4s ease forwards; }
+        .section-hidden { display: none !important; }
+
+        .copyright-badge {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(26,35,50,0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--fg-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        .copyright-badge:hover {
+            background: rgba(26,35,50,1);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        .copyright-badge span { color: var(--accent); }
+        .copyright-badge:hover span { color: #6ee7b7; }
+
+        @media (max-width: 768px) {
+            .input-field { font-size: 16px; padding: 12px 14px; }
+            .tab-btn { padding: 8px 12px; font-size: 12px; }
+            .tier-input-group { grid-template-columns: 1fr; }
+            .copyright-badge { bottom: 10px; right: 10px; font-size: 11px; padding: 8px 14px; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="grid-overlay"></div>
+
+<main class="relative z-10 min-h-screen py-6 px-4 md:px-8 pb-24">
+
+    <!-- Header -->
+    <header class="max-w-6xl mx-auto mb-6 animate-in">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Kalkulator Harga Distribusi</h1>
+        <p class="text-[var(--fg-secondary)] text-sm mt-1">Sistem perhitungan harga distributor ke toko</p>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="max-w-6xl mx-auto grid lg:grid-cols-5 gap-5">
+        
+        <!-- LEFT PANEL -->
+        <div class="lg:col-span-3 space-y-5">
+            
+            <!-- Category Selection -->
+            <section class="calc-card p-5 animate-in">
+                <h2 class="text-base font-semibold mb-3 flex items-center gap-2">
+                    <svg width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/></svg>
+                    Pilih Kategori Produk
+                </h2>
+
+                <!-- Tabs -->
+                <div class="flex flex-wrap gap-2 mb-4" id="tabContainer">
+                    <button class="tab-btn active" data-tab="sumber">Sumber Usaha</button>
+                    <button class="tab-btn" data-tab="mandatory">Mandatory Pompa</button>
+                    <button class="tab-btn" data-tab="direct">Direct Selling</button>
+                    <button class="tab-btn" data-tab="quartal">Promo Quartal</button>
+                </div>
+
+                <!-- Tab: Sumber Usaha -->
+                <div id="tab-sumber" class="tab-content">
+                    <div class="grid sm:grid-cols-3 gap-3">
+                        <div class="product-item selected" data-category="wasser-pump" data-type="nett-tier" data-name="Wasser Pump" data-badge="Nett (Tier)" data-badge-class="badge-nett">
+                            <div class="font-semibold text-sm">Wasser Pump</div>
+                            <span class="category-badge badge-nett text-xs mt-1">Nett - Tier Pricing</span>
+                        </div>
+                        <div class="product-item" data-category="sanitary-fitting" data-type="cascade" data-discount1="53" data-discount2="2" data-name="Sanitary Fitting / Keran" data-badge="53% + 2%" data-badge-class="badge-promo" data-show-recommendation="true">
+                            <div class="font-semibold text-sm">Sanitary Fitting</div>
+                            <span class="category-badge badge-promo text-xs mt-1">53% lalu -2%</span>
+                        </div>
+                        <div class="product-item" data-category="water-heater-gas" data-type="cascade" data-discount1="50" data-discount2="13" data-name="Water Heater Gas" data-badge="50% + 13%" data-badge-class="badge-gas">
+                            <div class="font-semibold text-sm">Water Heater Gas</div>
+                            <span class="category-badge badge-gas text-xs mt-1">50% lalu -13%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Mandatory -->
+                <div id="tab-mandatory" class="tab-content hidden">
+                    <p class="text-sm text-[var(--fg-secondary)] mb-3">Produk pompa lokal wajib (Tier Pricing):</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="product-item" data-category="pbmh" data-type="nett-tier" data-name="PBMH 50-90EA" data-badge="Nett (Tier)" data-badge-class="badge-mandatory"><div class="font-mono font-semibold text-sm">PBMH 50-90EA</div><span class="category-badge badge-mandatory text-xs mt-1">Lokal Wajib - Tier</span></div>
+                        <div class="product-item" data-category="pw121e" data-type="nett-tier" data-name="PW-121E" data-badge="Nett (Tier)" data-badge-class="badge-mandatory"><div class="font-mono font-semibold text-sm">PW-121E</div><span class="category-badge badge-mandatory text-xs mt-1">Lokal Wajib - Tier</span></div>
+                        <div class="product-item" data-category="pw127ea" data-type="nett-tier" data-name="PW-127EA" data-badge="Nett (Tier)" data-badge-class="badge-mandatory"><div class="font-mono font-semibold text-sm">PW-127EA</div><span class="category-badge badge-mandatory text-xs mt-1">Lokal Wajib - Tier</span></div>
+                        <div class="product-item" data-category="pb128eac" data-type="nett-tier" data-name="PB-128EAC" data-badge="Nett (Tier)" data-badge-class="badge-mandatory"><div class="font-mono font-semibold text-sm">PB-128EAC</div><span class="category-badge badge-mandatory text-xs mt-1">Lokal Wajib - Tier</span></div>
+                    </div>
+                </div>
+
+                <!-- Tab: Direct Selling -->
+                <div id="tab-direct" class="tab-content hidden">
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div class="product-item" data-category="vc-toilet" data-type="single" data-discount="36" data-name="VC Toilet" data-badge="32% + 4%" data-badge-class="badge-direct"><div class="font-semibold text-sm">VC Toilet</div><span class="category-badge badge-direct text-xs mt-1">32% + 4%</span></div>
+                        <div class="product-item" data-category="vc2" data-type="single" data-discount="4" data-name="VC 2" data-badge="Q4: 4%" data-badge-class="badge-quartal"><div class="font-semibold text-sm">VC 2</div><span class="category-badge badge-quartal text-xs mt-1">Quartal 4%</span></div>
+                        <div class="product-item" data-category="bathroom-cabinet" data-type="single" data-discount="63" data-name="Bathroom Cabinet" data-badge="53% + 10%" data-badge-class="badge-promo"><div class="font-semibold text-sm">Bathroom Cabinet</div><span class="category-badge badge-promo text-xs mt-1">53% + 10%</span></div>
+                        <div class="product-item" data-category="ewh" data-type="srp" data-srp-discount="8" data-name="Electric Water Heater" data-badge="SRP - 8%" data-badge-class="badge-ewh"><div class="font-semibold text-sm">Electric WH</div><span class="category-badge badge-ewh text-xs mt-1">SRP - 8%</span></div>
+                        <div class="product-item" data-category="valve" data-type="single" data-discount="63" data-name="Valve / Klep" data-badge="53% + 10%" data-badge-class="badge-promo"><div class="font-semibold text-sm">Valve / Klep</div><span class="category-badge badge-promo text-xs mt-1">53% + 10%</span></div>
+                    </div>
+                </div>
+
+                <!-- Tab: Quartal -->
+                <div id="tab-quartal" class="tab-content hidden">
+                    <div class="bg-[var(--bg-secondary)] rounded-xl p-4 border border-[var(--border)]">
+                        <div class="flex items-start gap-3 mb-3">
+                            <svg width="18" height="18" fill="none" stroke="var(--warning)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                            <div>
+                                <p class="font-semibold text-[var(--warning)] text-sm">Promo Quartal SRP</p>
+                                <p class="text-xs text-[var(--fg-secondary)] mt-1">Masukkan harga SRP produk, lalu dikurangi diskon quartal 4%.</p>
+                            </div>
+                        </div>
+                        <div class="product-item inline-flex" data-category="quartal-srp" data-type="srp" data-srp-discount="4" data-name="Promo Quartal SRP" data-badge="SRP - 4%" data-badge-class="badge-srp"><span class="font-semibold text-sm">Promo Quartal 4%</span><span class="category-badge badge-srp text-xs ml-2">SRP - 4%</span></div>
+                    </div>
+                </div>
+
+                <!-- Selected Info -->
+                <div class="mt-4 p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)]">
+                    <div class="flex justify-between items-center flex-wrap gap-2">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">Terpilih</span>
+                            <div id="selectedName" class="font-bold text-lg">Wasser Pump</div>
+                        </div>
+                        <div id="selectedBadge" class="category-badge badge-nett">Nett (Tier)</div>
+                    </div>
+                </section>
+
+                <!-- Input Section -->
+                <section class="calc-card p-5 animate-in" id="inputSection">
+                    <h2 class="text-base font-semibold mb-4">Input Data</h2>
+
+                    <div id="defaultInputs">
+                        <div class="floating-label"><label>Harga Pricelist (Rp)</label><input type="text" id="priceInput" class="input-field font-mono" placeholder="Contoh: 240000" inputmode="numeric"></div>
+                        <div class="floating-label"><label>Jumlah Unit</label><input type="number" id="qtyInput" class="input-field font-mono" value="1" min="1" max="999"></div>
+                    </div>
+
+                    <div id="srpInputs" class="hidden">
+                        <div class="floating-label"><label id="srpLabel">Harga SRP (Rp)</label><input type="text" id="srpInput" class="input-field font-mono" placeholder="Masukkan harga SRP..." inputmode="numeric"></div>
+                        <div id="srpFormulaDisplay" class="srp-formula-display mb-4"><strong>Rumus:</strong> Harga SRP - 4% = Harga Final</div>
+                        <div class="floating-label"><label>Jumlah Unit</label><input type="number" id="srpQtyInput" class="input-field font-mono" value="1" min="1" max="999"></div>
+                    </div>
+
+                    <div id="tierSection" class="hidden">
+                        <p class="text-sm text-[var(--fg-secondary)] mb-3 font-medium">Masukkan harga nett per range quantity:</p>
+                        <div class="tier-input-group">
+                            <div class="tier-input"><label>Qty 1 - 9 unit</label><input type="text" id="tier1" placeholder="Rp / unit" inputmode="numeric"></div>
+                            <div class="tier-input"><label>Qty 10 - 19 unit</label><input type="text" id="tier10" placeholder="Rp / unit" inputmode="numeric"></div>
+                            <div class="tier-input"><label>Qty 20+ unit</label><input type="text" id="tier20" placeholder="Rp / unit" inputmode="numeric"></div>
+                        </div>
+                        <div class="mt-4 floating-label"><label>Quantity Ambil</label><input type="number" id="tierQty" class="input-field font-mono" value="1" min="1" max="999"></div>
+                    </div>
+
+                    <button id="calcBtn" class="btn-primary mt-5">Hitung Sekarang</button>
+                </section>
+            </div>
+
+            <!-- RIGHT PANEL -->
+            <div class="lg:col-span-2 space-y-5">
+                
+                <!-- Hasil Perhitungan Utama -->
+                <section class="calc-card p-5 animate-in sticky top-4">
+                    <h2 class="text-base font-semibold mb-4">Hasil Perhitungan</h2>
+
+                    <div class="result-box mb-4">
+                        <div class="text-xs text-[var(--fg-secondary)] mb-1">Harga untuk Toko (per unit)</div>
+                        <div id="resultPrice" class="font-mono text-2xl md:text-3xl font-bold text-[var(--accent)]">Rp 0</div>
+                    </div>
+
+                    <div id="calcSteps" class="bg-[var(--bg-secondary)] rounded-xl p-4 border border-[var(--border)] mb-4 hidden">
+                        <div class="text-xs text-[var(--fg-muted)] uppercase tracking-wide mb-2 font-semibold">Detail Perhitungan</div>
+                        <div id="stepsContent"></div>
+                    </div>
+
+                    <div class="bg-[var(--bg-secondary)] rounded-xl p-4 border border-[var(--border)] mb-4">
+                        <div class="calculation-step">
+                            <span class="text-[var(--fg-secondary)] text-sm">Subtotal (<span id="qtyDisplay">0</span> unit)</span>
+                            <span id="subtotalEl" class="font-mono font-semibold">Rp 0</span>
+                        </div>
+                        <div class="calculation-step pt-2 border-t border-[var(--border)]">
+                            <span class="font-bold text-sm">Total Bayar</span>
+                            <span id="totalPaymentEl" class="font-mono text-lg font-bold text-[var(--accent)]">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <!-- REKOMENDASI HARGA JUAL -->
+                    <div id="recommendationSection" class="bg-gradient-to-br from-indigo-900/30 to-purple-900/20 rounded-xl p-5 border border-indigo-500/30 section-hidden">
+                        <div class="text-xs text-indigo-300 uppercase tracking-wide font-semibold mb-3 flex items-center gap-2">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+                            Rekomendasi Harga Jual Toko
+                        </div>
+                        
+                        <div class="formula-display mb-4">
+                            Rumus: Pricelist x 55%
+                        </div>
+
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[var(--fg-secondary)] text-sm">Margin Toko</span>
+                            <span id="marginEl" class="font-mono font-semibold text-green-400">Rp 0</span>
+                        </div>
+
+                        <div class="pt-2 border-t border-indigo-500/30">
+                            <div class="text-[10px] text-indigo-300 mb-1">Harga Jual Rekomendasi</div>
+                            <div id="recommendedEl" class="font-mono text-xl font-bold text-white">Rp 0</div>
+                        </div>
+                    </div>
+
+                    <!-- MARGIN CALCULATOR SECTION (TAMBAHAN BARU) -->
+                    <div id="marginSection" class="margin-section section-hidden">
+                        <div class="margin-title">
+                            <svg width="16" height="16" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            Perhitungan Margin
+                        </div>
+
+                        <div class="margin-formula">
+                            <div style="font-size:11px;color:#fbbf24;margin-bottom:8px;font-weight:600;">
+                                Rumus Margin: Keuntungan / Modal x 100
+                            </div>               
+                        </div>
+                        <div class="mt-4 space-y-2">
+                            <div class="margin-row">
+                                <span class="text-[var(--fg-secondary)] text-sm">Harga Pricelist</span>
+                                <span id="mPricelist" class="font-mono text-sm font-bold">Rp 0</span>
+                            </div>
+                            
+                            <div class="margin-row" style="background:rgba(245,158,11,0.06);margin:0 -12px;padding:10px 12px;border-left:3px solid #f59e0b;border-radius:0 8px 8px;">
+                                <span class="text-white font-medium text-sm">(-) Diskon Total</span>
+                                <span id="mDiscAmt" class="font-mono text-sm font-bold text-yellow-400">Rp 0</span>
+                            </div>
+
+                            <div class="margin-row">
+                                <span class="text-[var(--fg-secondary)] text-sm">Harga Setelah Diskon</span>
+                                <span id="mAfterDisc" class="font-mono text-sm text-[var(--accent)]">Rp 0</span>
+                            </div>
+
+                            <div class="margin-result" style="background:rgba(16,185,129,0.1);margin:8px -12px;padding:12px;border-radius:8px;border-left:3px solid var(--accent);">
+                                <span class="text-white font-semibold text-sm">Selisih (Step 1)</span>
+                                <span id="mSelisih" class="font-mono text-sm font-bold text-yellow-400">Rp 0</span>
+                                <div style="font-size:10px;color:#6ee7b7;margin-top:4px;">Pricelist - Harga Setelah Diskon</div>
+                            </div>
+
+                            <div class="margin-row">
+                                <span class="text-[var(--fg-secondary)] text-sm">Modal Beli Toko</span>
+                                <span id="mModal" class="font-mono text-sm">Rp 0</span>
+                            </div>
+
+                            <div class="margin-result" style="background:rgba(16,185,129,0.15);margin:8px -12px;padding:12px;border-radius:8px;border-left:3px solid #10b981;">
+                                <span class="text-white font-semibold text-sm">Keuntungan (Step 2)</span>
+                                <span id="mKeuntungan" class="font-mono text-sm font-bold text-green-400">+ Rp 0</span>
+                                <div style="font-size:10px;color:#6ee7b7;margin-top:4px;">Selisih - Modal Beli</div>
+                            </div>
+
+                            <div style="text-align:center;margin:16px 0;"
+                                <br>
+                          
+                            </div>
+
+                            <div class="margin-final-box">
+                                <div style="font-size:10px;text:#818cf8;uppercase tracking-wide;margin-bottom:6px;">
+                                    Margin Penjualan
+                                </div>
+                                <div id="mMarginPercent" class="font-mono text-2xl font-bold text-white" style="color:#10b981;">0%</div>
+                                <div style="font-size:10px;text:#93c5fd;margin-top:4px;">
+                                    (Keuntungan ÷ Modal Beli × 100)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY -->
+    <section class="max-w-6xl mx-auto mt-6 animate-in">
+        <div class="calc-card p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-base font-semibold">Riwayat Perhitungan</h2>
+                <button type="button" class="btn-danger" onclick="hapusSemuaRiwayat()">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    Hapus Semua Riwayat
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs md:text-sm">
+                    <thead>
+                        <tr class="text-left text-[var(--fg-muted)] border-b border-[var(--border)]">
+                            <th class="pb-2 pr-3">Waktu</th>
+                            <th class="pb-2 pr-3">Produk</th>
+                            <th class="pb-2 pr-3">Base Price</th>
+                            <th class="pb-2 pr-3">Harga Toko</th>
+                            <th class="pb-2">Rekomendasi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody"></tbody>
+                </table>
+            </div>
+            <div id="emptyHistoryMsg" class="py-8 text-center text-[var(--fg-muted)] hidden">
+                <svg width="40" height="40" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" class="mx-auto mb-3 opacity-50"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <p>Belum ada riwayat perhitungan</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- COPYRIGHT -->
+<a href="https://instagram.com/damssm_" target="_blank" rel="noopener noreferrer" class="copyright-badge" title="Kunjungi Instagram @PtraMrd">
+    <svg width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+    &copy; <span>@Dmr.Visuals</span>
+    <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" style="margin-left:4px;color:#e1306c;"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+</a>
+
+<script>
+// STATE
+var state = {
+    category: 'wasser-pump',
+    type: 'nett-tier',
+    name: 'Wasser Pump',
+    badgeText: 'Nett (Tier)',
+    badgeClass: 'badge-nett',
+    showRecommendation: false,
+    discount1: 0,
+    discount2: 0,
+    singleDiscount: 0,
+    srpDiscount: 0
+};
+var historyData = [];
+try { 
+    var s = localStorage.getItem('distCalcHistory_v10'); 
+    if(s) historyData = JSON.parse(s); 
+} catch(e){}
+
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',minimumFractionDigits:0,maximumFractionDigits:0}).format(n||0); }
+function parseN(str){ if(!str)return 0; return parseInt(String(str).replace(/[^0-9]/g,''))||0; }
+function now(){ return new Date().toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+
+// TABS
+ $('tabContainer').addEventListener('click', function(e){
+    var btn=e.target.closest('.tab-btn'); 
+    if(!btn)return;
+    document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active')});
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(function(c){c.classList.add('hidden')});
+    $('tab-'+btn.dataset.tab).classList.remove('hidden');
+});
+
+// PRODUCT SELECTION
+document.addEventListener('click', function(e){
+    var item=e.target.closest('.product-item'); 
+    if(!item)return;
+    document.querySelectorAll('.product-item').forEach(function(i){i.classList.remove('selected')});
+    item.classList.add('selected');
+    
+    state.category=item.dataset.category||''; 
+    state.type=item.dataset.type||'nett';
+    state.name=item.dataset.name||'Unknown'; 
+    state.badgeText=item.dataset.badge||'';
+    state.badgeClass=item.dataset.badgeClass||'badge-nett';
+    state.showRecommendation=item.dataset.showRecommendation==='true';
+    state.discount1=parseFloat(item.dataset.discount1)||0;
+    state.discount2=parseFloat(item.dataset.discount2)||0;
+    state.singleDiscount=parseFloat(item.dataset.discount)||0;
+    state.srpDiscount=parseFloat(item.dataset.srpDiscount)||0;
+
+    $('selectedName').textContent=state.name;
+    var b=$('selectedBadge'); b.textContent=state.badgeText; b.className='category-badge '+state.badgeClass;
+    
+    updateRecVis(); 
+    updateInputMode();
+});
+
+function updateRecVis(){
+    var el=$('recommendationSection');
+    if(state.showRecommendation)el.classList.remove('section-hidden'); else el.classList.add('section-hidden');
+    
+    // Show/hide margin section based on selection
+    var ms=$('marginSection');
+    if(ms){
+        if(state.showRecommendation || state.type === 'cascade'){
+            ms.classList.remove('section-hidden');
+        } else {
+            ms.classList.add('section-hidden');
+        }
+    }
+}
+
+function updateInputMode(){
+    $('defaultInputs').classList.add('hidden');
+    $('tierSection').classList.add('hidden');
+    $('srpInputs').classList.add('hidden');
+
+    if(state.type==='nett-tier'){
+        $('tierSection').classList.remove('hidden');
+    } else if(state.type==='srp'){
+        $('srpInputs').classList.remove('hidden');
+        if(state.srpDiscount===8){
+            $('srpFormulaDisplay').className='ewh-formula-display mb-4';
+            $('srpFormulaDisplay').innerHTML='<strong>Rumus:</strong> SRP - 8%<br><span style="font-size:10px;opacity:0.8">Contoh: Rp 1.550.000 - 8% = Rp 1.426.000</span>';
+            $('srpLabel').textContent='Harga SRP Electric WH (Rp)';
+        } else {
+            $('srpFormulaDisplay').className='srp-formula-display mb-4';
+            $('srpFormulaDisplay').innerHTML='<strong>Rumus:</strong> SRP - '+state.srpDiscount+'%';
+            $('srpLabel').textContent='Harga SRP (Rp)';
+        }
+    } else {
+        $('defaultInputs').classList.remove('hidden');
+    }
+}
+
+// CALCULATION ENGINE
+function hitung(){
+    var basePrice=0, priceForRec=0, qty=1, pricePerUnit=0, steps='';
+    
+    if(state.type==='nett-tier'){
+        qty=Math.max(1,parseInt($('tierQty').value)||1);
+        var t1=parseN($('tier1').value), t10=parseN($('tier10').value), t20=parseN($('tier20').value);
+
+        if(qty>=1&&qty<=9){pricePerUnit=t1;basePrice=t1;steps='<div class="calculation-step"><span>Tier 1-9</span><span>'+fmt(t1)+'/unit</span></div>';}
+        else if(qty>=10&&qty<=19){pricePerUnit=t10;basePrice=t10;steps='<div class="calculation-step"><span>Tier 10-19</span><span>'+fmt(t10)+'/unit</span></div>';}
+        else if(qty>=20){pricePerUnit=t20;basePrice=t20;steps='<div class="calculation-step"><span>Tier 20+</span><span>'+fmt(t20)+'/unit</span></div>';}
+
+        if(pricePerUnit<=0){alert('Isi harga tier!');return;}
+        priceForRec=basePrice;
+        steps+='<div class="calculation-step"><span>Quantity</span><span>'+qty+' unit</span></div>';
+
+    } else if(state.type==='srp'){
+        var srp=parseN($('srpInput').value); 
+        qty=Math.max(1,parseInt($('srpQtyInput').value)||1);
+        if(srp<=0){alert('Masukkan SRP!');return;}
+        basePrice=srp; 
+        priceForRec=srp; 
+        pricePerUnit=srp*(1-state.srpDiscount/100);
+        steps='<div class="calculation-step"><span>Harga SRP</span><span>'+fmt(srp)+'</span></div>';
+        steps+='<div class="calculation-step"><span>-'+state.srpDiscount+'%</span><span style="color:var(--accent)">'+fmt(Math.round(pricePerUnit))+'</span></div>';
+
+    } else if(state.type==='cascade'){
+        basePrice=parseN($('priceInput').value); 
+        qty=Math.max(1,parseInt($('qtyInput').value)||1);
+        if(basePrice<=0){alert('Masukkan pricelist!');return;}
+
+        priceForRec=basePrice;
+        var disc1Amt=basePrice*state.discount1/100;
+        var after1=basePrice-disc1Amt;
+        var disc2Amt=after1*state.discount2/100;
+        pricePerUnit=after1-disc2Amt;
+
+        steps='<div class="calculation-step"><span>Pricelist</span><span>'+fmt(basePrice)+'</span></div>';
+        steps+='<div class="calculation-step"><span>-'+state.discount1+'%</span><span>'+fmt(Math.round(after1))+'</span></div>';
+        steps+='<div class="calculation-step"><span>-'+state.discount2+'%</span><span style="color:var(--accent)">'+fmt(Math.round(pricePerUnit))+'</span></div>';
+
+    } else {
+        basePrice=parseN($('priceInput').value); 
+        qty=Math.max(1,parseInt($('qtyInput').value)||1);
+        if(basePrice<=0){alert('Masukkan pricelist!');return;}
+        priceForRec=basePrice;
+        
+        if(state.type==='nett'){
+            pricePerUnit=basePrice;
+            steps='<div class="calculation-step"><span>Harga Nett</span><span>'+fmt(basePrice)+'</span></div>';
+        } else{
+            pricePerUnit=basePrice*(1-state.singleDiscount/100);
+            steps='<div class="calculation-step"><span>Pricelist</span><span>'+fmt(basePrice)+'</span></div>';
+            steps+='<div class="calculation-step"><span>-'+state.singleDiscount+'%</span><span style="color:var(--accent)">'+fmt(Math.round(pricePerUnit))+'</span></div>';
+        }
+    }
+
+    pricePerUnit=Math.round(pricePerUnit);
+    var subtotal=pricePerUnit*qty;
+
+    // Update main results
+    $('resultPrice').textContent=fmt(pricePerUnit);
+    $('qtyDisplay').textContent=qty;
+    $('subtotalEl').textContent=fmt(subtotal);
+    $('totalPaymentEl').textContent=fmt(subtotal);
+
+    // Steps
+    var sc=$('calcSteps'), scContent=$('stepsContent');
+    if(steps){scContent.innerHTML=sc;sc.classList.remove('hidden');}else{sc.classList.add('hidden');}
+
+    // Recommendation
+    if(state.showRecommendation && priceForRec>0){
+        var recommended=Math.round(priceForRec*0.55);
+        $('marginEl').textContent=fmt(recommended-priceForRec);
+        $('recommendedEl').textContent=fmt(recommended);
+    }
+
+    // MARGIN CALCULATOR - Only for Sanitary Fitting or Cascade types
+    if((state.showRecommendation || state.type==='cascade') && priceForRec>0){
+        var selisih=priceForRec-pricePerUnit;
+        var keuntungan=selisih-pricePerUnit;
+        var marginPercent=(keuntungan/pricePerUnit)*100;
+
+        $('mPricelist').textContent=fmt(priceForRec);
+        mAfterDisc.textContent=fmt(pricePerUnit);
+        mSelisih.textContent=fmt(selisih);
+        mModal.textContent=fmt(pricePerUnit);
+        mKeuntungan.textContent='+'+ fmt(keuntungan);
+        mDiscAmt.textContent='-'+fmt(disc1Amt+disc2Amt);
+        mMarginPercent.textContent=marginPercent.toFixed(1)+'%';
+    }
+
+    // Save history
+    simpan({waktu:now(), produk:state.name, basePrice:basePrice, hargaToko:pricePerUnit, recommended:state.showRecommendation?Math.round(priceForRec*0.55):null, qty:qty});
+
+    var btn=$('calcBtn'); btn.style.transform='scale(0.97)';
+    setTimeout(function(){btn.style.transform='';},150);
+}
+
+// HISTORY
+function simpan(d){
+    historyData.unshift(d);
+    if(historyData.length>25)historyData.pop();
+    try{localStorage.setItem('distCalcHistory_v10',JSON.stringify(historyData));}catch(e){}
+    render();
+}
+
+function render(){
+    var tb=$('historyBody'), empty=$('emptyHistoryMsg');
+    if(!historyData.length){tb.innerHTML=''; empty.classList.remove('hidden');return;}
+    empty.classList.add('hidden');
+    var h='';
+    for(var i=0;i<historyData.length;i++){
+        var x=historyData[i];
+        h+='<tr style="border-bottom:1px solid var(--border)">'+
+            '<td class="py-3 pr-3 text-[var(--fg-muted)] whitespace-nowrap text-xs">'+x.waktu+'</td>'+
+            '<td class="py-3 pr-3 font-medium text-sm">'+x.produk+'</td>'+
+            '<td class="py-3 pr-3 font-mono text-sm">'+fmt(x.basePrice)+'</td>'+
+            '<td class="py-3 pr-3 font-mono text-sm" style="color:var(--accent)">'+fmt(x.hargaToko)+'</td>'+
+            '<td class="py-3 pr-3 font-mono text-sm text-[var(--fg-secondary)]">'+(x.rekomendasi?fmt(x.rekomendasi):'-')+'</td>'+
+        '</tr>';
+    }
+    tb.innerHTML=h;
+}
+
+function hapusSemuaRiwayat(){
+    if(!confirm('Yakin hapus semua riwayat?'))return;
+    historyData=[];
+    localStorage.removeItem('distCalcHistory_v10');
+    render();
+    alert('✓ Semua riwayat berhasil dihapus!');
+}
+
+// INPUT FORMATTING
+['priceInput','tier1','tier10','tier20','srpInput'].forEach(function(id){
+    var el=$(id);
+    if(el)el.addEventListener('input',function(e){
+        var v=e.target.value.replace(/[^0-9]/g,'');
+        e.target.value=v?new Intl.NumberFormat('id-ID').format(parseInt(v)):'';
+    });
+});
+
+ $('priceInput').addEventListener('keypress',function(e){if(e.key==='Enter')hitung();});
+ $('srpInput').addEventListener('keypress',function(e){if(e.key==='Enter')hitung();});
+ $('calcBtn').addEventListener('click',hitung);
+
+// INIT
+updateRecVis();updateInputMode();render();
+
+console.log('Calculator v10.0 - Final Version with Margin Calculator Below Recommendation');
+console.log('Margin Formula: (Pricelist - After Disc) - Buy Price) / Buy Price x 100');
+</script>
+</body>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Aditya Sarana Graha</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0a1628;
+            --bg-secondary: #0f2140;
+            --bg-card: rgba(15, 33, 64, 0.9);
+            --fg-primary: #ffffff;
+            --fg-secondary: #94a3b8;
+            --fg-muted: #64748b;
+            --accent: #00d4aa;
+            --accent-hover: #00f5c4;
+            --accent-glow: rgba(0, 212, 170, 0.25);
+            --border: rgba(148, 163, 184, 0.15);
+            --error: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--fg-primary);
+            min-height: 100vh;
+        }
+
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+        /* ============================================
+           BACKGROUND ANIMASI - HAPUS JIKA SUDAH PUNYA
+           ============================================ */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #loginScreen.hidden {
+            display: none !important;
+        }
+
+        .bg-layer {
+            position: absolute;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 20% 40%, rgba(0, 212, 170, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 40% at 80% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+        }
+
+        .grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 350px; height: 350px;
+            background: rgba(0, 212, 170, 0.12);
+            top: 10%; left: -8%;
+        }
+        .orb-2 {
+            width: 250px; height: 250px;
+            background: rgba(59, 130, 246, 0.1);
+            top: 60%; right: -5%;
+            animation-delay: -7s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(25px, -25px) scale(1.05); }
+        }
+
+        /* ============================================
+           LOGIN CARD
+           ============================================ */
+        .login-card {
+            position: relative;
+            background: var(--bg-card);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 44px 36px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+            animation: cardIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(30px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Logo */
+        .logo-box {
+            text-align: center;
+            margin-bottom: 32px;
+            animation: fadeUp 0.6s ease 0.15s forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo-icon {
+            width: 68px; height: 68px;
+            margin: 0 auto 18px;
+            background: linear-gradient(135deg, var(--accent), #00a88a);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 28px var(--accent-glow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0%, 100% { transform: translateX(-100%) rotate(45deg); }
+            50% { transform: translateX(100%) rotate(45deg); }
+        }
+
+        .brand-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--fg-muted);
+            margin-top: 4px;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 18px;
+            animation: fadeUp 0.6s ease forwards;
+            opacity: 0;
+        }
+        .form-group:nth-child(1) { animation-delay: 0.25s; }
+        .form-group:nth-child(2) { animation-delay: 0.35s; }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--fg-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .input-wrap { position: relative; }
+
+        .form-input {
+            width: 100%;
+            padding: 15px 16px 15px 48px;
+            background: rgba(10, 22, 40, 0.7);
+            border: 1.5px solid var(--border);
+            border-radius: 13px;
+            color: var(--fg-primary);
+            font-size: 14.5px;
+            font-family: inherit;
+            transition: all 0.25s ease;
+            outline: none;
+        }
+
+        .form-input::placeholder { color: var(--fg-muted); }
+        .form-input:hover { border-color: rgba(148, 163, 184, 0.3); }
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+            background: rgba(10, 22, 40, 0.9);
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--fg-muted);
+            transition: color 0.25s;
+            pointer-events: none;
+        }
+        .form-input:focus ~ .input-icon { color: var(--accent); }
+
+        .toggle-pw {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--fg-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .toggle-pw:hover { color: var(--fg-primary); background: rgba(255,255,255,0.05); }
+
+        /* Options Row */
+        .options-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            animation: fadeUp 0.6s ease 0.45s forwards;
+            opacity: 0;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--fg-secondary);
+        }
+
+        .checkbox-label input { display: none; }
+
+        .check-box {
+            width: 18px; height: 18px;
+            border: 1.5px solid var(--border);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            background: rgba(10, 22, 40, 0.5);
+        }
+
+        .checkbox-label input:checked + .check-box {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .check-box svg {
+            width: 11px; height: 11px;
+            color: var(--bg-primary);
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s;
+        }
+
+        .checkbox-label input:checked + .check-box svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .forgot-link {
+            font-size: 13px;
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .forgot-link:hover { text-decoration: underline; }
+
+        /* Button */
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent), #00a88a);
+            border: none;
+            border-radius: 13px;
+            color: var(--bg-primary);
+            font-size: 15px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 8px 24px var(--accent-glow);
+            animation: fadeUp 0.6s ease 0.55s forwards;
+            opacity: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+            transition: left 0.5s;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px var(--accent-glow);
+        }
+        .login-btn:hover::before { left: 100%; }
+        .login-btn:active { transform: translateY(0); }
+        .login-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        .spinner {
+            width: 18px; height: 18px;
+            border: 2.5px solid rgba(10, 22, 40, 0.3);
+            border-top-color: var(--bg-primary);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Error */
+        .error-box {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            border-radius: 11px;
+            padding: 13px 16px;
+            margin-top: 18px;
+            display: none;
+            align-items: center;
+            gap: 11px;
+            font-size: 13px;
+            color: #fca5a5;
+        }
+        .error-box.show { display: flex; animation: shake 0.4s ease; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        /* Mobile */
+        @media (max-width: 480px) {
+            .login-card { padding: 32px 24px; border-radius: 20px; }
+            .logo-icon { width: 56px; height: 56px; border-radius: 13px; }
+            .brand-name { font-size: 17px; }
+            .form-input { padding: 13px 14px 13px 42px; font-size: 14px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ================================================
+     LOGIN SCREEN - LETAKKAN DI AWAL BODY ANDA
+     ================================================ -->
+<div id="loginScreen">
+    <div class="bg-layer"></div>
+    <div class="grid-bg"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="login-card">
+        <!-- Logo -->
+        <div class="logo-box">
+            <div class="logo-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0a1628" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    <path d="M2 17l10 5 10-5"/>
+                    <path d="M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            <div class="brand-name">ADITYA SARANA GRAHA</div>
+            <div class="brand-sub">Distributor Alat Medis & Laboratorium</div>
+        </div>
+
+        <!-- Form -->
+        <form id="loginForm" autocomplete="off">
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <div class="input-wrap">
+                    <input type="text" id="username" class="form-input" placeholder="Masukkan username" required>
+                    <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-wrap">
+                    <input type="password" id="password" class="form-input" placeholder="Masukkan password" required>
+                    <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    <button type="button" class="toggle-pw" id="togglePw" aria-label="Toggle password">
+                        <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="options-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="rememberMe">
+                    <span class="check-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    Ingat saya
+                </label>
+                <a href="#" class="forgot-link">Lupa password?</a>
+            </div>
+
+            <button type="submit" class="login-btn" id="loginBtn">Masuk</button>
+
+            <div class="error-box" id="errorBox">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>Username atau password salah!</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- ================================================
+     TEMPATKAN KALKULATOR ANDA DI BAWAH SINI
+     Contoh: Copy-paste seluruh HTML kalkulator Anda di sini
+     ================================================ -->
+
+<div id="calculatorContainer" style="display:none;">
+    <!-- PASTE CODE KALKULATOR ANDA DI SINI -->
+    <!-- Ini hanya contoh placeholder -->
+    <div style="text-align:center; padding:60px 20px; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <h2 style="font-family:'Space Grotesk',sans-serif; font-size:28px; margin-bottom:12px;">Kalkulator ASG</h2>
+        <p style="color:#94a3b8;">Ganti bagian ini dengan code kalkulator Anda</p>
+        <button onclick="logout()" style="margin-top:24px; padding:12px 28px; background:#ef4444; border:none; border-radius:10px; color:white; font-weight:600; cursor:pointer;">Logout</button>
+    </div>
+</div>
+
+
+<!-- ================================================
+     JAVASCRIPT LOGIN - SIMPAN DI BAWAH SCRIPT ANDA
+     ================================================ -->
+<script>
+// ========== KONFIGURASI CREDENTIALS ==========
+// Ubah sesuai kebutuhan Anda
+const VALID_USERS = [
+    { username: 'admin',   password: 'admin123' },
+    { username: 'asg',     password: 'asg2024' },
+    { username: 'user',    password: 'user123' }
+];
+
+// ========== ELEMEN DOM ==========
+const loginScreen = document.getElementById('loginScreen');
+const loginForm   = document.getElementById('loginForm');
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const togglePwBtn  = document.getElementById('togglePw');
+const loginBtn    = document.getElementById('loginBtn');
+const errorBox    = document.getElementById('errorBox');
+const calcContainer = document.getElementById('calculatorContainer');
+
+// ========== TOGGLE PASSWORD ==========
+if (togglePwBtn && passwordInput) {
+    togglePwBtn.addEventListener('click', () => {
+        const isPassword = passwordInput.type === 'password';
+        passwordInput.type = isPassword ? 'text' : 'password';
+        togglePwBtn.querySelector('.eye-open').style.display  = isPassword ? 'none' : 'block';
+        togglePwBtn.querySelector('.eye-closed').style.display = isPassword ? 'block' : 'none';
+    });
+}
+
+// ========== HANDLE LOGIN ==========
+if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const user = usernameInput.value.trim();
+        const pass = passwordInput.value;
+
+        // Loading state
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '<span class="spinner"></span> Memproses...';
+        errorBox.classList.remove('show');
+
+        // Simulasi delay (hapus jika pakai API real)
+        await new Promise(r => setTimeout(r, 1200));
+
+        // Validasi
+        const isValid = VALID_USERS.some(u => u.username === user && u.password === pass);
+
+        if (isValid) {
+            // SUKSES - Sembunyikan login, tampilkan kalkulator
+            if (loginScreen) loginScreen.classList.add('hidden');
+            if (calcContainer) calcContainer.style.display = 'block';
+            
+            // Optional: Panggil fungsi init kalkulator Anda jika ada
+            // if (typeof initCalculator === 'function') initCalculator(user);
+            
+        } else {
+            // GAGAL
+            errorBox.classList.add('show');
+            loginBtn.disabled = false;
+            loginBtn.innerHTML = 'Masuk';
+        }
+    });
+}
+
+// ========== LOGOUT FUNCTION ==========
+// Panggil fungsi ini dari tombol logout kalkulator Anda
+function logout() {
+    if (loginScreen) loginScreen.classList.remove('hidden');
+    if (calcContainer) calcContainer.style.display = 'none';
+    if (loginForm) loginForm.reset();
+    if (errorBox) errorBox.classList.remove('show');
+    if (loginBtn) {
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = 'Masuk';
+    }
+}
+</script>
+
+</body>
+</html>
+</html>
